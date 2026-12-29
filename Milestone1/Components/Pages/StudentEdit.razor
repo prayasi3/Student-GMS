@@ -1,0 +1,121 @@
+@page "/students/new"
+@page "/students/{Id:int}"
+@inject IStudentService StudentService
+@inject NavigationManager Navigation
+
+<h1>@(Id is null ? "Add student" : "Edit student")</h1>
+
+<StatusMessage Result="_result" />
+
+@if (_student is not null)
+{
+    <EditForm Model="_student" OnValidSubmit="SaveAsync" class="form-grid">
+        <DataAnnotationsValidator />
+
+        <div class="photo wide">
+            @if (_photoPreview is not null)
+            {
+                <img src="@_photoPreview" alt="Profile picture" />
+            }
+            else
+            {
+                <div class="photo-empty">No picture</div>
+            }
+            <label>Profile picture (JPG or PNG, 2 MB maximum)
+                <InputFile OnChange="SelectPhotoAsync" accept=".jpg,.jpeg,.png" />
+            </label>
+        </div>
+
+        <label>Student ID <InputText @bind-Value="_student.StudentNumber" />
+            <ValidationMessage For="() => _student.StudentNumber" /></label>
+        <label>Full name <InputText @bind-Value="_student.FullName" />
+            <ValidationMessage For="() => _student.FullName" /></label>
+        <label>Email <InputText @bind-Value="_student.Email" />
+            <ValidationMessage For="() => _student.Email" /></label>
+        <label>Phone <InputText @bind-Value="_student.Phone" />
+            <ValidationMessage For="() => _student.Phone" /></label>
+        <label>Date of birth <InputDate @bind-Value="_student.DateOfBirth" /></label>
+        <label>Enrolment date <InputDate @bind-Value="_student.EnrolmentDate" /></label>
+        <label>Programme <InputText @bind-Value="_student.Programme" />
+            <ValidationMessage For="() => _student.Programme" /></label>
+        <label>Semester <InputNumber @bind-Value="_student.Semester" />
+            <ValidationMessage For="() => _student.Semester" /></label>
+        <label>Class <InputText @bind-Value="_student.ClassName" /></label>
+        <label>Address <InputText @bind-Value="_student.Address" />
+            <ValidationMessage For="() => _student.Address" /></label>
+        <label>Guardian name <InputText @bind-Value="_student.GuardianName" />
+            <ValidationMessage For="() => _student.GuardianName" /></label>
+        <label>Guardian phone <InputText @bind-Value="_student.GuardianPhone" />
+            <ValidationMessage For="() => _student.GuardianPhone" /></label>
+
+        <div class="wide actions">
+            <button type="submit" class="primary">Save</button>
+            <a class="button" href="students">Cancel</a>
+        </div>
+    </EditForm>
+}
+
+@code {
+    private const long MaxPhotoBytes = 2 * 1024 * 1024;
+
+    [Parameter] public int? Id { get; set; }
+
+    private Student? _student;
+    private PhotoUpload? _newPhoto;
+    private string? _photoPreview;
+    private OperationResult? _result;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _student = Id is null ? new Student() : await StudentService.GetAsync(Id.Value);
+
+        if (_student is null)
+        {
+            _result = OperationResult.Failure("The student was not found.");
+            return;
+        }
+
+        _photoPreview = await StudentService.GetPhotoDataUrlAsync(_student.PhotoFileName);
+    }
+
+    private async Task SelectPhotoAsync(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        if (file.Size > MaxPhotoBytes)
+        {
+            _result = OperationResult.Failure("The picture is larger than 2 MB.");
+            return;
+        }
+
+        using var memory = new MemoryStream();
+        await using (var stream = file.OpenReadStream(MaxPhotoBytes))
+        {
+            await stream.CopyToAsync(memory);
+        }
+
+        var bytes = memory.ToArray();
+
+        // Check the file content. A file name alone can be wrong.
+        var isPng = bytes is [0x89, 0x50, 0x4E, 0x47, ..];
+        var isJpeg = bytes is [0xFF, 0xD8, 0xFF, ..];
+        if (!isPng && !isJpeg)
+        {
+            _result = OperationResult.Failure("Select a JPG or PNG picture.");
+            return;
+        }
+
+        _newPhoto = new PhotoUpload(bytes, isPng ? ".png" : ".jpg");
+        _photoPreview = $"data:{(isPng ? "image/png" : "image/jpeg")};base64,{Convert.ToBase64String(bytes)}";
+        _result = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        _result = await StudentService.SaveAsync(_student!, _newPhoto);
+
+        if (_result.Succeeded)
+        {
+            Navigation.NavigateTo("students");
+        }
+    }
+}
