@@ -1,0 +1,68 @@
+
+# ==========================================
+# .NET MAUI Blazor Hybrid - Milestone1
+# ==========================================
+
+# Build output
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+artifacts/
+
+# Visual Studio
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# JetBrains Rider
+.idea/
+*.sln.iml
+
+# User-specific files
+*.userprefs
+*.DotSettings.user
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+
+# NuGet packages
+*.nupkg
+*.snupkg
+
+# Test results
+[Tt]estResults/
+*.trx
+
+# MAUI build output
+AppPackages/
+BundleArtifacts/
+*.apk
+*.aab
+*.ipa
+*.app
+*.msix
+*.appx
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pfx
+*.publishsettings
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local history
+.localhistory/
+
+# Coverage
+coverage/
+CodeCoverage/

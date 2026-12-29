@@ -1,0 +1,58 @@
+﻿@inherits LayoutComponentBase
+@implements IDisposable
+@inject IAuthService Auth
+@inject NavigationManager Navigation
+
+@if (!Auth.IsAuthenticated)
+{
+    <AuthScreen />
+}
+else
+{
+    <div class="shell">
+        <nav class="sidebar">
+            <h2>Grade Manager</h2>
+            <NavLink href="" Match="NavLinkMatch.All">Home</NavLink>
+            <NavLink href="account">Account</NavLink>
+
+            <div class="sidebar-footer">
+                <span>@Auth.Username</span>
+                <button type="button" @onclick="Auth.Lock">Lock</button>
+                <button type="button" @onclick="Logout">Log out</button>
+            </div>
+        </nav>
+
+        <main class="content">
+            <ErrorBoundary @ref="_errorBoundary">
+                <ChildContent>@Body</ChildContent>
+                <ErrorContent>
+                    <div class="message error">
+                        Something went wrong. The details are in the log file.
+                        <button type="button" @onclick="Recover">Try again</button>
+                    </div>
+                </ErrorContent>
+            </ErrorBoundary>
+        </main>
+    </div>
+}
+
+@code {
+    private ErrorBoundary? _errorBoundary;
+
+    protected override void OnInitialized() => Auth.StateChanged += Refresh;
+
+    protected override void OnParametersSet() => _errorBoundary?.Recover();
+
+    public void Dispose() => Auth.StateChanged -= Refresh;
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    private void Recover() => _errorBoundary?.Recover();
+
+    // Lock keeps the current page. Log out goes back to the home page.
+    private void Logout()
+    {
+        Navigation.NavigateTo("");
+        Auth.Lock();
+    }
+}

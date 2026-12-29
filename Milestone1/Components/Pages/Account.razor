@@ -1,0 +1,36 @@
+﻿@page "/account"
+@inject IAuthService Auth
+
+<h1>Account</h1>
+<h2>Change password or PIN</h2>
+
+<StatusMessage Result="_result" />
+
+<div class="narrow">
+    <label>Current password or PIN <input type="password" @bind="_current" /></label>
+    <label>New password or PIN <input type="password" @bind="_new" /></label>
+    <label>Enter the new one again <input type="password" @bind="_confirmation" /></label>
+    <button type="button" class="primary" @onclick="ChangeAsync">Change</button>
+</div>
+
+@code {
+    private string _current = string.Empty;
+    private string _new = string.Empty;
+    private string _confirmation = string.Empty;
+    private OperationResult? _result;
+
+    private async Task ChangeAsync()
+    {
+        if (_new != _confirmation)
+        {
+            _result = OperationResult.Failure("The two new entries are not the same.");
+            return;
+        }
+
+        _result = await Auth.ChangePasswordAsync(_current, _new);
+        if (_result.Succeeded)
+        {
+            _current = _new = _confirmation = string.Empty;
+        }
+    }
+}

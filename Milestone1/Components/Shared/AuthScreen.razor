@@ -1,0 +1,117 @@
+﻿@inject IAuthService Auth
+
+<div class="auth-card">
+    <h1>@Title</h1>
+
+    <StatusMessage Result="_result" />
+
+    @if (_recoveryCode is not null)
+    {
+        <p>Write down this recovery code. The application shows it only one time.</p>
+        <p class="recovery-code">@_recoveryCode</p>
+        <button type="button" class="primary" @onclick="ShowLogin">I have saved the code</button>
+    }
+    else if (_mode != Mode.Loading)
+    {
+        <label>Username <input @bind="_username" @bind:event="oninput" autocomplete="off" /></label>
+
+        @if (_mode == Mode.Reset)
+        {
+            <label>Recovery code <input @bind="_code" @bind:event="oninput" autocomplete="off" /></label>
+        }
+
+        <label>@(_mode == Mode.Login ? "Password or PIN" : "New password or PIN")
+            <input type="password" @bind="_password" @bind:event="oninput" />
+        </label>
+
+        @if (_mode != Mode.Login)
+        {
+            <label>Enter it again <input type="password" @bind="_confirmation" @bind:event="oninput" /></label>
+        }
+
+        <button type="button" class="primary" disabled="@_isBusy" @onclick="SubmitAsync">
+            @(_isBusy ? "Please wait..." : Title)
+        </button>
+
+        @if (_mode == Mode.Login)
+        {
+            <button type="button" class="link" @onclick="ShowReset">Forgot password or PIN?</button>
+        }
+        else if (_mode == Mode.Reset)
+        {
+            <button type="button" class="link" @onclick="ShowLogin">Back to login</button>
+        }
+    }
+</div>
+
+@code {
+    private enum Mode { Loading, Register, Login, Reset }
+
+    private Mode _mode = Mode.Loading;
+    private string _username = string.Empty;
+    private string _password = string.Empty;
+    private string _confirmation = string.Empty;
+    private string _code = string.Empty;
+    private string? _recoveryCode;
+    private bool _isBusy;
+    private OperationResult? _result;
+
+    private string Title => _mode switch
+    {
+        Mode.Register => "Create account",
+        Mode.Reset => "Reset password",
+        _ => "Log in"
+    };
+
+    protected override async Task OnInitializedAsync() =>
+        _mode = await Auth.HasAccountAsync() ? Mode.Login : Mode.Register;
+
+    private async Task SubmitAsync()
+    {
+        if (_mode != Mode.Login && _password != _confirmation)
+        {
+            _result = OperationResult.Failure("The two entries are not the same.");
+            return;
+        }
+
+        _isBusy = true;
+        // Let the button text change before the slow password hash starts.
+        await Task.Delay(1);
+
+        try
+        {
+            var result = _mode switch
+            {
+                Mode.Register => await Auth.RegisterAsync(_username, _password),
+                Mode.Reset => await Auth.ResetPasswordAsync(_username, _code, _password),
+                _ => await Auth.LoginAsync(_username, _password)
+            };
+
+            if (result.Succeeded && _mode != Mode.Login)
+            {
+                _recoveryCode = result.Message;
+                _result = null;
+            }
+            else
+            {
+                _result = result.Succeeded ? null : result;
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private void ShowLogin() => ChangeMode(Mode.Login);
+
+    private void ShowReset() => ChangeMode(Mode.Reset);
+
+    private void ChangeMode(Mode mode)
+    {
+        _mode = mode;
+        _password = _confirmation = _code = string.Empty;
+        _recoveryCode = null;
+        _result = null;
+    }
+}

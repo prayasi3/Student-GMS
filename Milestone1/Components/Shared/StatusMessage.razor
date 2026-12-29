@@ -1,0 +1,8 @@
+﻿@if (Result is not null)
+{
+    <div class="message @(Result.Succeeded ? "success" : "error")" role="status">@Result.Message</div>
+}
+
+@code {
+    [Parameter] public OperationResult? Result { get; set; }
+}
