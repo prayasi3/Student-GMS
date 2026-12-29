@@ -20,6 +20,7 @@ public static class MauiProgram
 
         // Business layer
         builder.Services.AddSingleton<IAuthService, AuthService>();
+        builder.Services.AddSingleton<IStudentService, StudentService>();
         builder.Services.AddSingleton<ILoggerProvider, FileLoggerProvider>();
 
 #if DEBUG

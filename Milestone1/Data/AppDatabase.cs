@@ -28,6 +28,7 @@ public sealed class AppDatabase
             if (!_isInitialised)
             {
                 await _connection.CreateTableAsync<AppUser>();
+                await _connection.CreateTableAsync<Student>();
                 _isInitialised = true;
             }
         }
