@@ -1,0 +1,13 @@
+<div class="pager">
+    <button type="button" disabled="@(Page <= 1)" @onclick="() => PageChanged.InvokeAsync(Page - 1)">Previous</button>
+    <span>Page @Page of @TotalPages</span>
+    <button type="button" disabled="@(Page >= TotalPages)" @onclick="() => PageChanged.InvokeAsync(Page + 1)">Next</button>
+</div>
+
+@code {
+    [Parameter] public int Page { get; set; }
+
+    [Parameter] public int TotalPages { get; set; }
+
+    [Parameter] public EventCallback<int> PageChanged { get; set; }
+}

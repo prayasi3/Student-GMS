@@ -1,0 +1,13 @@
+<div class="message warning">
+    <span>@Message</span>
+    <button type="button" class="danger" @onclick="OnConfirm">Yes, delete</button>
+    <button type="button" @onclick="OnCancel">Cancel</button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Message { get; set; } = string.Empty;
+
+    [Parameter] public EventCallback OnConfirm { get; set; }
+
+    [Parameter] public EventCallback OnCancel { get; set; }
+}

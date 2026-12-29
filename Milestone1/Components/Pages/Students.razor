@@ -1,0 +1,113 @@
+@page "/students"
+@inject IStudentService StudentService
+
+<div class="page-header">
+    <h1>Students</h1>
+    <a class="button primary" href="students/new">Add student</a>
+</div>
+
+<div class="toolbar">
+    <input placeholder="Search name, student ID or programme" value="@_search" @oninput="SearchAsync" />
+    <label class="inline">
+        <input type="checkbox" checked="@_includeInactive" @onchange="ToggleInactiveAsync" />
+        Show inactive students
+    </label>
+</div>
+
+<StatusMessage Result="_result" />
+
+@if (_pendingDelete is not null)
+{
+    <ConfirmBox Message="@($"Delete {_pendingDelete.FullName}? You cannot undo this action.")"
+                OnConfirm="DeleteAsync" OnCancel="() => _pendingDelete = null" />
+}
+
+@if (_page is null)
+{
+    <p>Loading...</p>
+}
+else if (_page.TotalCount == 0)
+{
+    <p>No students found.</p>
+}
+else
+{
+    <table>
+        <thead>
+            <tr>
+                <th>Student ID</th><th>Name</th><th>Programme</th><th>Semester</th><th>Status</th><th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var student in _page.Items)
+            {
+                <tr @key="student.Id">
+                    <td>@student.StudentNumber</td>
+                    <td>@student.FullName</td>
+                    <td>@student.Programme</td>
+                    <td>@student.Semester</td>
+                    <td>@(student.IsActive ? "Active" : "Inactive")</td>
+                    <td class="actions">
+                        <a class="button" href="students/@student.Id">Edit</a>
+                        <button type="button" @onclick="() => ToggleActiveAsync(student)">
+                            @(student.IsActive ? "Deactivate" : "Activate")
+                        </button>
+                        <button type="button" class="danger" @onclick="() => _pendingDelete = student">Delete</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <Pager Page="_page.Page" TotalPages="_page.TotalPages" PageChanged="LoadAsync" />
+}
+
+@code {
+    private const int PageSize = 10;
+
+    private PagedResult<Student>? _page;
+    private Student? _pendingDelete;
+    private OperationResult? _result;
+    private string _search = string.Empty;
+    private bool _includeInactive;
+    private int _requestNumber;
+
+    protected override Task OnInitializedAsync() => LoadAsync(1);
+
+    private async Task LoadAsync(int page)
+    {
+        // An old, slow search must not replace the result of a newer one.
+        var request = ++_requestNumber;
+        var result = await StudentService.SearchAsync(_search, _includeInactive, page, PageSize);
+
+        if (request == _requestNumber)
+        {
+            _page = result;
+        }
+    }
+
+    private Task SearchAsync(ChangeEventArgs e)
+    {
+        _search = e.Value?.ToString() ?? string.Empty;
+        return LoadAsync(1);
+    }
+
+    private Task ToggleInactiveAsync(ChangeEventArgs e)
+    {
+        _includeInactive = e.Value is true;
+        return LoadAsync(1);
+    }
+
+    private async Task ToggleActiveAsync(Student student)
+    {
+        _result = await StudentService.SetActiveAsync(student.Id, !student.IsActive);
+        await LoadAsync(_page!.Page);
+    }
+
+    private async Task DeleteAsync()
+    {
+        _result = await StudentService.DeleteAsync(_pendingDelete!.Id);
+        _pendingDelete = null;
+        await LoadAsync(_page!.Page);
+    }
+}
