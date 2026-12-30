@@ -1,0 +1,92 @@
+﻿@page "/subjects"
+@inject ISubjectService SubjectService
+
+<div class="page-header">
+    <h1>Subjects</h1>
+    <button type="button" class="primary" @onclick="() => _editing = new Subject()">Add subject</button>
+</div>
+
+<StatusMessage Result="_result" />
+
+@if (_editing is not null)
+{
+    <SubjectForm Subject="_editing" OnSave="SaveAsync" OnCancel="() => _editing = null" />
+}
+
+@if (_pendingDelete is not null)
+{
+    <ConfirmBox Message="@($"Delete {_pendingDelete.Code} and all its components?")"
+                OnConfirm="DeleteAsync" OnCancel="() => _pendingDelete = null" />
+}
+
+@if (_summaries.Count == 0)
+{
+    <p>No subjects yet.</p>
+}
+else
+{
+    <table>
+        <thead>
+            <tr><th>Code</th><th>Name</th><th>Semester</th><th>Credits</th><th>Weighting</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var item in _summaries.Skip((_page - 1) * PageSize).Take(PageSize))
+            {
+                <tr @key="item.Subject.Id">
+                    <td>@item.Subject.Code</td>
+                    <td>@item.Subject.Name</td>
+                    <td>@item.Subject.Semester</td>
+                    <td>@item.Subject.Credits</td>
+                    <td class="@(item.IsComplete ? "ok" : "warn")">@item.TotalWeighting.ToString("0.##")%</td>
+                    <td class="actions">
+                        <a class="button" href="subjects/@item.Subject.Id">Components</a>
+                        <button type="button" @onclick="() => EditAsync(item.Subject.Id)">Edit</button>
+                        <button type="button" class="danger" @onclick="() => _pendingDelete = item.Subject">Delete</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <Pager Page="_page" TotalPages="TotalPages" PageChanged="p => _page = p" />
+}
+
+@code {
+    private const int PageSize = 10;
+
+    private IReadOnlyList<SubjectSummary> _summaries = [];
+    private Subject? _editing;
+    private Subject? _pendingDelete;
+    private OperationResult? _result;
+    private int _page = 1;
+
+    private int TotalPages => Math.Max(1, (int)Math.Ceiling(_summaries.Count / (double)PageSize));
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _summaries = await SubjectService.GetSummariesAsync();
+        _page = Math.Min(_page, TotalPages);
+    }
+
+    // Edit a fresh copy, so that Cancel does not change the table.
+    private async Task EditAsync(int id) => _editing = await SubjectService.GetAsync(id);
+
+    private async Task SaveAsync()
+    {
+        _result = await SubjectService.SaveAsync(_editing!);
+        if (_result.Succeeded)
+        {
+            _editing = null;
+            await LoadAsync();
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        _result = await SubjectService.DeleteAsync(_pendingDelete!.Id);
+        _pendingDelete = null;
+        await LoadAsync();
+    }
+}
