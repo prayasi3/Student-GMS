@@ -1,0 +1,27 @@
+﻿<EditForm Model="Subject" OnValidSubmit="OnSave" class="form-grid panel">
+    <DataAnnotationsValidator />
+
+    <label>Code <InputText @bind-Value="Subject.Code" />
+        <ValidationMessage For="() => Subject.Code" /></label>
+    <label>Name <InputText @bind-Value="Subject.Name" />
+        <ValidationMessage For="() => Subject.Name" /></label>
+    <label>Semester <InputNumber @bind-Value="Subject.Semester" />
+        <ValidationMessage For="() => Subject.Semester" /></label>
+    <label>Credits <InputNumber @bind-Value="Subject.Credits" />
+        <ValidationMessage For="() => Subject.Credits" /></label>
+    <label class="wide">Description <InputTextArea @bind-Value="Subject.Description" />
+        <ValidationMessage For="() => Subject.Description" /></label>
+
+    <div class="wide actions">
+        <button type="submit" class="primary">Save subject</button>
+        <button type="button" @onclick="OnCancel">Cancel</button>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter, EditorRequired] public Subject Subject { get; set; } = default!;
+
+    [Parameter] public EventCallback OnSave { get; set; }
+
+    [Parameter] public EventCallback OnCancel { get; set; }
+}

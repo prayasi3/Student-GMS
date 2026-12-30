@@ -1,5 +1,35 @@
 ﻿@page "/"
-@inject IAuthService Auth
+@inject IStudentService Students
+@inject ISubjectService Subjects
 
 <h1>Home</h1>
-<p>Welcome, @Auth.Username.</p>
+
+<div class="cards">
+    <a class="card" href="students">
+        <strong>@_activeStudents</strong>
+        <span>Active students</span>
+    </a>
+    <a class="card" href="subjects">
+        <strong>@_subjects</strong>
+        <span>Subjects</span>
+    </a>
+    <a class="card" href="subjects">
+        <strong>@_incompleteSubjects</strong>
+        <span>Subjects without 100% weighting</span>
+    </a>
+</div>
+
+@code {
+    private int _activeStudents;
+    private int _subjects;
+    private int _incompleteSubjects;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _activeStudents = await Students.CountActiveAsync();
+
+        var summaries = await Subjects.GetSummariesAsync();
+        _subjects = summaries.Count;
+        _incompleteSubjects = summaries.Count(s => !s.IsComplete);
+    }
+}

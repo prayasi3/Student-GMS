@@ -1,0 +1,131 @@
+﻿@page "/subjects/{SubjectId:int}"
+@inject ISubjectService SubjectService
+
+@if (_subject is null)
+{
+    <h1>Assessment components</h1>
+    <p>@(_isLoaded ? "The subject was not found." : "Loading...")</p>
+}
+else
+{
+    <h1>@_subject.Code: @_subject.Name</h1>
+    <p class="@(Math.Abs(TotalWeighting - 100) < 0.001 ? "ok" : "warn")">
+        Total weighting: @TotalWeighting.ToString("0.##")% of 100%
+    </p>
+
+    <StatusMessage Result="_result" />
+
+    <EditForm Model="_editing" OnValidSubmit="SaveAsync" class="form-grid panel">
+        <DataAnnotationsValidator />
+
+        <label>Component name <InputText @bind-Value="_editing.Name" />
+            <ValidationMessage For="() => _editing.Name" /></label>
+        <label>Type
+            <InputSelect @bind-Value="_editing.Type">
+                @foreach (var type in Enum.GetValues<ComponentType>())
+                {
+                    <option value="@type">@Describe(type)</option>
+                }
+            </InputSelect>
+        </label>
+        <label>Maximum marks <InputNumber @bind-Value="_editing.MaxMarks" />
+            <ValidationMessage For="() => _editing.MaxMarks" /></label>
+        <label>Weighting (%) <InputNumber @bind-Value="_editing.Weighting" />
+            <ValidationMessage For="() => _editing.Weighting" /></label>
+
+        <div class="wide actions">
+            <button type="submit" class="primary">@(_editing.Id == 0 ? "Add component" : "Save changes")</button>
+            <button type="button" @onclick="ResetForm">Clear</button>
+            <a class="button" href="subjects">Back to subjects</a>
+        </div>
+    </EditForm>
+
+    @if (_pendingDelete is not null)
+    {
+        <ConfirmBox Message="@($"Delete the component {_pendingDelete.Name}?")"
+                    OnConfirm="DeleteAsync" OnCancel="() => _pendingDelete = null" />
+    }
+
+    <table>
+        <thead>
+            <tr><th>Name</th><th>Type</th><th>Maximum marks</th><th>Weighting</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var component in _components)
+            {
+                <tr @key="component.Id">
+                    <td>@component.Name</td>
+                    <td>@Describe(component.Type)</td>
+                    <td>@component.MaxMarks</td>
+                    <td>@component.Weighting%</td>
+                    <td class="actions">
+                        <button type="button" @onclick="() => Edit(component)">Edit</button>
+                        <button type="button" class="danger" @onclick="() => _pendingDelete = component">Delete</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    [Parameter] public int SubjectId { get; set; }
+
+    private Subject? _subject;
+    private IReadOnlyList<AssessmentComponent> _components = [];
+    private AssessmentComponent _editing = new();
+    private AssessmentComponent? _pendingDelete;
+    private OperationResult? _result;
+    private bool _isLoaded;
+
+    private double TotalWeighting => _components.Sum(c => c.Weighting);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _subject = await SubjectService.GetAsync(SubjectId);
+        ResetForm();
+        await LoadAsync();
+        _isLoaded = true;
+    }
+
+    private async Task LoadAsync() => _components = await SubjectService.GetComponentsAsync(SubjectId);
+
+    private void ResetForm() => _editing = new AssessmentComponent { SubjectId = SubjectId };
+
+    // Edit a copy, so that unsaved text does not change the table.
+    private void Edit(AssessmentComponent source) => _editing = new AssessmentComponent
+    {
+        Id = source.Id,
+        SubjectId = source.SubjectId,
+        Name = source.Name,
+        Type = source.Type,
+        MaxMarks = source.MaxMarks,
+        Weighting = source.Weighting
+    };
+
+    private async Task SaveAsync()
+    {
+        _result = await SubjectService.SaveComponentAsync(_editing);
+        if (_result.Succeeded)
+        {
+            ResetForm();
+            await LoadAsync();
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        _result = await SubjectService.DeleteComponentAsync(_pendingDelete!.Id);
+        _pendingDelete = null;
+        ResetForm();
+        await LoadAsync();
+    }
+
+    private static string Describe(ComponentType type) => type switch
+    {
+        ComponentType.PracticalExam => "Practical exam",
+        ComponentType.GroupCoursework => "Group coursework",
+        ComponentType.UnseenExam => "Unseen exam",
+        _ => type.ToString()
+    };
+}

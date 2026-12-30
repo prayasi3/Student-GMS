@@ -29,6 +29,8 @@ public sealed class AppDatabase
             {
                 await _connection.CreateTableAsync<AppUser>();
                 await _connection.CreateTableAsync<Student>();
+                await _connection.CreateTableAsync<Subject>();
+                await _connection.CreateTableAsync<AssessmentComponent>();
                 _isInitialised = true;
             }
         }
